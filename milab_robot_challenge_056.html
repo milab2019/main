@@ -94,6 +94,13 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
   box-shadow:0 12px 30px rgba(0,0,0,.35)}
 #qbanner.on{opacity:1;transform:translateX(-50%) scale(1)}
 #qbanner small{display:block;font-size:11px;letter-spacing:.1em;opacity:.75}
+#say{position:fixed;left:10px;top:calc(104px + var(--safe-t));z-index:11;display:flex;align-items:center;gap:8px;max-width:min(88vw,420px);
+  background:rgba(255,255,255,.95);color:#1A2744;border-radius:18px 18px 18px 4px;padding:8px 12px;font-weight:900;font-size:15px;line-height:1.3;
+  box-shadow:0 8px 22px rgba(0,0,0,.3);pointer-events:none;opacity:0;transform:translateY(-6px) scale(.96);transition:.22s}
+#say.on{opacity:1;transform:none}
+#say.low{top:calc(196px + var(--safe-t))}
+#say .av{font-size:24px;flex:none}
+#say small{display:block;font-size:10px;color:#5b6b8c;font-weight:800;letter-spacing:.02em}
 #toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:12;font-weight:900;font-size:26px;text-align:center;
   pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 3px 12px rgba(0,0,0,.6);width:90vw}
 #toast.on{opacity:1}
@@ -137,6 +144,7 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
     <label class="lb">우리 모둠</label>
     <div class="teams" id="teamBtns"></div>
     <div class="opt">기울여서 조종하기 (예비 방식) <button class="sw" id="swTilt" aria-label="기울기 조종"></button></div>
+    <div class="opt">🗣️ 사투리 해설 음성 <button class="sw" id="swVoice" aria-label="사투리 해설 음성"></button></div>
     <div class="err" id="joinErr"></div>
     <button class="btn" id="btnJoin">입장하기</button>
   </div>
@@ -153,6 +161,7 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
     <div style="margin-top:14px" id="lobbyNext"></div>
     <button class="btn" id="btnPractice">🕹️ 연습 주행 해보기</button>
     <p class="note">왼쪽을 누른 채 움직이면 조종, 오른쪽을 누르면 특수 기능!<br>연습 점수는 순위에 들어가지 않아요.</p>
+    <div class="opt" style="justify-content:center;gap:12px">🗣️ 사투리 해설 음성 <button class="sw" id="swVoice2" aria-label="사투리 해설 음성"></button></div>
     <button class="btn ghost" id="btnRejoin">이름·모둠 바꾸기</button>
   </div>
 </section>
@@ -176,6 +185,7 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
 </div>
 <div id="qbanner"></div>
 <div id="toast"></div>
+<div id="say"><span class="av" id="sayAv">🤖</span><div><small id="sayWho"></small><span id="sayTxt"></span></div></div>
 <div id="count"><div class="lbl" id="countLbl"></div><div class="n" id="countN">3</div></div>
 <div id="ctlhint"><span>◀ 왼쪽: 조종</span><span id="actHint">오른쪽: 부스터 ▶</span></div>
 <div id="wait"></div>
@@ -248,7 +258,62 @@ function show(id){['sJoin','sLobby','sResult'].forEach(function(s){$(s).classLis
 
 /* ---------- 소리 (Web Audio 합성음) ---------- */
 var AC=null,master=null,engine=null,muted=lsGet('milab-rc-mute',false);
+/* ---------- 사투리 로봇 해설위원 (라운드별 지역) ---------- */
+var CAST={
+  land:{who:'부산 로봇 해설위원 · 갱상봇',av:'🦾',pitch:1.0,rate:1.08,
+    start:['가자! 마 단디 해래이!','출발이다! 퍼뜩 가보재이!'],
+    item:['오~ 잘 모으네!','배터리 챙기는 거 봐라!'],
+    combo5:['오, 콤보 들어간데이!','손맛 좋다 아이가!'],
+    combo10:['와, 니 억수로 잘한다!','콤보 열 개! 진짜 대박이데이!'],
+    gate:['체크포인트 통과! 잘했데이!','됐다 됐다, 쭉 가자!'],
+    hit:['아이고 마, 괜찮나?','어데 보고 운전하노~ 다시 가자!','부딪혔뿟네! 단디 해래이!'],
+    ok:['정답이다! 니 똑똑하네!','맞다 맞다! 천재 아이가?'],
+    no:['아이고, 아깝데이! 다음엔 맞추재이!','괜찮다, 이제 알았으니 됐다!'],
+    fin:['완주했다! 억수로 멋지데이!'],last:['10초 남았데이! 퍼뜩 가래이!'],act:['부스터 간데이~!','쌩~ 날아간데이!']},
+  sea:{who:'목포 로봇 해설위원 · 오매봇',av:'🐟',pitch:1.15,rate:1.05,
+    start:['출발허자잉! 바다로 가부러!','자, 바다 지키러 가보장께!'],
+    item:['쓰레기 하나 건졌네잉!','바다가 깨끗해져부러!'],
+    combo5:['오매, 잘 줍네잉!','손이 겁나 빠르당께!'],
+    combo10:['오매 오매, 겁나 잘하네잉!','콤보 열 개! 바다 영웅이여!'],
+    gate:['부표 통과! 잘했당께!','오매, 길 잘 찾아부네!'],
+    hit:['워매, 바위에 부딪혀부렀네!','괜찮여, 다시 해보랑께!','조심허랑께잉~'],
+    ok:['맞아부렀어! 똑똑하당께!','정답이여! 박사님이네잉!'],
+    no:['아따, 아깝다잉! 다음엔 맞힐 거여!','괜찮여, 하나 배웠당께!'],
+    fin:['완주해부렀네! 겁나 멋져부러!'],last:['10초 남았당께! 서둘러잉!'],act:['자석 켜부러!','쓰레기들아 이리 오랑께!']},
+  air:{who:'충주 로봇 해설위원 · 충청봇',av:'🦅',pitch:1.25,rate:1.0,
+    start:['출발혀유~ 하늘 높이 날아봐유!','자, 하늘로 가볼까유?'],
+    item:['에너지 잘 모으네유~','하나 더 챙겼슈!'],
+    combo5:['오~ 콤보 들어가네유!','잘허네유, 계속 가봐유!'],
+    combo10:['워메, 증말 잘하네유!','콤보 열 개여! 대단허네유~'],
+    gate:['링 통과했슈! 잘혔어유~','쏙 들어갔네유!'],
+    hit:['아이구, 괜찮아유? 다시 혀봐유~','먹구름 조심혀유!','부딪혔슈~ 괜찮어유, 다시 가유!'],
+    ok:['맞았슈! 똑똑허네유~','정답이여유! 드론 박사여~'],
+    no:['아이구 아깝다~ 다음엔 맞힐 거유.','괜찮어유, 하나 배웠잖유~'],
+    fin:['완주했슈! 최고여유~'],last:['10초 남았슈! 힘내유~'],act:['보호막 켰슈~','든든허쥬?']}
+};
+var voiceOn=lsGet('milab-rc-voice',true),sayT=0,sayLast=0,sayPrio=-1,koVoice=null;
+function pickVoice(){try{var vs=speechSynthesis.getVoices()||[];koVoice=vs.filter(function(v){return/^ko/i.test(v.lang)})[0]||null}catch(e){}}
+try{if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
+function unlockTTS(){try{if(window.speechSynthesis&&!unlockTTS.done){var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ko-KR';speechSynthesis.speak(u);unlockTTS.done=true}}catch(e){}}
+// prio: 0=가벼운 반응, 1=보통, 2=중요(충돌·10초), 3=최우선(퀴즈·완주·출발)
+function say(ev,prio,chance){
+  if(!G)return;var c=CAST[G.kind];if(!c||!c[ev])return;
+  if(chance!=null&&Math.random()>chance)return;
+  var now=performance.now();
+  if(now-sayLast<(prio>=3?600:prio>=2?1800:3200)&&prio<=sayPrio)return;
+  var list=c[ev],txt=list[Math.floor(Math.random()*list.length)];
+  sayLast=now;sayPrio=prio;
+  $('sayAv').textContent=c.av;$('sayWho').textContent=c.who;$('sayTxt').textContent=txt;
+  var b=$('say');b.classList.toggle('low',$('qbanner').classList.contains('on'));b.classList.add('on');
+  clearTimeout(sayT);sayT=setTimeout(function(){b.classList.remove('on');sayPrio=-1},2300);
+  if(voiceOn&&!muted&&!BOT&&window.speechSynthesis){
+    try{if(prio>=2||speechSynthesis.speaking)speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(txt.replace(/~/g,''));u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=c.rate;u.pitch=c.pitch;u.volume=1;speechSynthesis.speak(u)}catch(e){}
+  }
+}
+function syncVoiceSw(){['swVoice','swVoice2'].forEach(function(id){var el=$(id);if(el)el.classList.toggle('on',voiceOn)})}
 function unlockAudio(){
+  unlockTTS();
   try{
     if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.6;master.connect(AC.destination)}
     if(AC.state==='suspended')AC.resume();
@@ -330,6 +395,9 @@ var room=(Q.get('room')||'').replace(/\D/g,'').slice(0,4);
     b.onclick=function(){[].forEach.call(tb.children,function(x){x.classList.remove('sel');x.style.background=''});b.classList.add('sel');b.style.background=t.c+'40';};tb.appendChild(b)});
   if(room){$('roomBox').style.display='none'}
   if(ME){ $('inName').value=ME.name||''; if(ME.team!=null){var b=tb.children[ME.team];if(b)b.click()} if(!room&&ME.room)$('inRoom').value=ME.room }
+  syncVoiceSw();
+  ['swVoice','swVoice2'].forEach(function(id){$(id).onclick=function(){voiceOn=!voiceOn;lsSet('milab-rc-voice',voiceOn);syncVoiceSw();unlockTTS();
+    if(voiceOn)try{var u=new SpeechSynthesisUtterance('사투리 해설을 켰어요!');u.lang='ko-KR';if(koVoice)u.voice=koVoice;speechSynthesis.speak(u)}catch(e){}}});
   $('swTilt').classList.toggle('on',tiltOn);
   $('swTilt').onclick=function(){tiltOn=!tiltOn;this.classList.toggle('on',tiltOn);lsSet('milab-rc-tilt',tiltOn)};
   $('inName').addEventListener('keydown',function(e){if(e.key==='Enter')this.blur()});
@@ -565,7 +633,7 @@ function startCountdown(r,seed,dur,remMs){
   prepGame(r,seed,dur,false);
   if(G.finished){playedRound=r;roundScores[r]=G.score;renderWaitResult('finish');return}
   drawFrame(0);
-  $('count').classList.add('on');$('countLbl').innerHTML=(r+1)+'라운드 · '+m.emoji+' '+m.name+' '+m.title+'<br><span style="font-size:15px;color:#fff">'+m.item+'를 모으고 장애물을 피하세요!</span>';
+  $('count').classList.add('on');$('countLbl').innerHTML=(r+1)+'라운드 · '+m.emoji+' '+m.name+' '+m.title+'<br><span style="font-size:15px;color:#fff">'+m.item+'를 모으고 장애물을 피하세요!</span><br><span style="font-size:13px;color:#FFE08A">해설: '+CAST[ROUNDS[r]].av+' '+CAST[ROUNDS[r]].who+'</span>';
   var myG=G,lastN=-1;G.cd=true;G.cdEnd=performance.now()+Math.max(0,remMs||3000);
   (function tick(){
     if(G!==myG||!G.cd)return;
@@ -605,12 +673,13 @@ function beginLoop(remain){
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   ga(practice?'rc_practice':'rc_round_start',{round:G.round+1});
   setTimeout(function(){$('ctlhint').classList.remove('on')},6000);
+  setTimeout(function(){if(G&&G.running)say('start',3)},350);
 }
 function stopGame(){
   if(G){G.running=false;G.cd=false;if(G.cdRaf)cancelAnimationFrame(G.cdRaf)}
   cancelAnimationFrame(raf);stopEngine();
   $('hud').classList.remove('on');$('ctlhint').classList.remove('on');$('count').classList.remove('on');
-  $('qbanner').classList.remove('on');$('wait').classList.remove('on');
+  $('qbanner').classList.remove('on');$('wait').classList.remove('on');$('say').classList.remove('on');
   practice=false;
 }
 function endRound(why){
@@ -665,9 +734,10 @@ function update(dt,now){
   g.t+=dt;
   var remain=(g.endAt-now)/1000;
   if(remain<=0&&!g.finished){endRound('time');return}
+  if(remain<=10.5&&!g.saidLast&&!g.finished&&g.dur>20){g.saidLast=true;say('last',2)}
   // 특수 기능
   g.actCd=Math.max(0,g.actCd-dt);g.actT=Math.max(0,g.actT-dt);
-  if(inp.a&&g.actCd<=0&&!g.finished){g.actCd=M.actCd;g.actT=M.actDur;SFX.act();vibe(30);burst(g.x,g.dist,'#8FE3FF',14,160)}
+  if(inp.a&&g.actCd<=0&&!g.finished){g.actCd=M.actCd;g.actT=M.actDur;SFX.act();vibe(30);burst(g.x,g.dist,'#8FE3FF',14,160);say('act',0,.5)}
   // 속도
   var thr=clamp(M.idle-inp.y*.45,0,1),tv=M.vmin+(M.vmax-M.vmin)*thr;
   if(g.kind==='land'&&g.actT>0)tv+=260;
@@ -702,19 +772,19 @@ function update(dt,now){
     if(e.t==='item'){
       if(g.kind==='sea'&&g.actT>0){var dx=g.x-e.x,dy=g.dist-e.wy,d=Math.hypot(dx,dy);if(d<170){e.x+=dx/d*320*dt;e.wy+=dy/d*320*dt}}
       if(Math.abs(e.wy-g.dist)<26&&Math.abs(e.x-g.x)<26){e.done=true;g.items++;g.combo++;g.comboT=2.2;g.maxCombo=Math.max(g.maxCombo,g.combo);
-        addScore(M.itemPts,e.x,e.wy);SFX.pick(g.combo);burst(e.x,e.wy,g.kind==='sea'?'#B9F6CA':'#FFE066',8,110);
+        addScore(M.itemPts,e.x,e.wy);SFX.pick(g.combo);if(g.combo===10||g.combo===20||g.combo===30)say('combo10',2);else if(g.combo===5)say('combo5',1);else say('item',0,.12);burst(e.x,e.wy,g.kind==='sea'?'#B9F6CA':'#FFE066',8,110);
         if(g.combo===10&&g.t-g.comboEvAt>20){g.comboEvAt=g.t;pushEv('combo')}}
     }else if(e.t==='gate'){
-      if(prev<e.wy&&g.dist>=e.wy){e.done=true;if(Math.abs(g.x-e.x)<=e.w/2){g.gates++;g.combo++;g.comboT=2.2;addScore(50,e.x,e.wy,'체크!','#7CF5FF');SFX.gate();burst(e.x,e.wy,'#7CF5FF',18,180)}}
+      if(prev<e.wy&&g.dist>=e.wy){e.done=true;if(Math.abs(g.x-e.x)<=e.w/2){g.gates++;g.combo++;g.comboT=2.2;addScore(50,e.x,e.wy,'체크!','#7CF5FF');SFX.gate();say('gate',1,.6);burst(e.x,e.wy,'#7CF5FF',18,180)}}
     }else if(e.t==='quiz'){
       if(!e.shown&&g.dist>e.wy-1500){e.shown=true;$('qbanner').innerHTML='<small>QUIZ GATE</small>'+e.q[0];$('qbanner').classList.add('on');tone(880,.1,'triangle',.15)}
       if(prev<e.wy&&g.dist>=e.wy){e.done=true;g.quizN++;$('qbanner').classList.remove('on');
         var side=g.x<e.x?0:1;
-        if(side===e.ok){g.quizOk++;g.combo++;g.comboT=2.2;addScore(100,g.x,g.dist,'정답!','#7CFF9E');SFX.ok();toastMsg('⭕ 정답! +100',e.q[3],1700);burst(g.x,g.dist,'#7CFF9E',24,200);vibe(40)}
-        else{addScore(-20,g.x,g.dist,'오답');SFX.no();toastMsg('❌ 정답은 '+e.q[1],e.q[3],2000)}}
+        if(side===e.ok){g.quizOk++;g.combo++;g.comboT=2.2;addScore(100,g.x,g.dist,'정답!','#7CFF9E');SFX.ok();say('ok',3);toastMsg('⭕ 정답! +100',e.q[3],1700);burst(g.x,g.dist,'#7CFF9E',24,200);vibe(40)}
+        else{addScore(-20,g.x,g.dist,'오답');SFX.no();say('no',3);toastMsg('❌ 정답은 '+e.q[1],e.q[3],2000)}}
     }else if(e.t==='finish'){
       if(g.dist>=e.wy&&!g.finished){g.finished=true;e.done=true;var bonus=200+Math.max(0,Math.round(remain))*5;addScore(bonus,g.x,g.dist,'완주!','#FFD23F');
-        g.score=Math.max(0,g.score);SFX.fin();toastMsg('🏁 완주! +'+bonus,'남은 시간 보너스 포함',1800);burst(g.x,g.dist,'#FFD23F',40,260);pushEv('finish');sendScore(true);
+        g.score=Math.max(0,g.score);SFX.fin();say('fin',3);toastMsg('🏁 완주! +'+bonus,'남은 시간 보너스 포함',1800);burst(g.x,g.dist,'#FFD23F',40,260);pushEv('finish');sendScore(true);
         setTimeout(function(){if(G&&G.running)endRound('finish')},1900)}
     }else if(e.t==='obs'){
       var hr=e.r+14,ddx=g.x-e.x,ddy=g.dist-e.wy;
@@ -740,7 +810,7 @@ function hitObs(e){
   var g=G;if(g.inv>0)return;
   if(g.kind==='air'&&g.actT>0){e.done=true;burst(e.x,e.wy,'#8FE3FF',16,200);addScore(5,e.x,e.wy,'방어!','#8FE3FF');tone(1200,.08,'sine',.15);return}
   e.done=true;g.hits++;g.inv=1.1;g.stun=.55;g.combo=0;
-  addScore(-30,g.x,g.dist,'충돌');SFX.hit();shake(10);burst(g.x,g.dist,'#FF8A65',20,200);
+  addScore(-30,g.x,g.dist,'충돌');SFX.hit();say('hit',2);shake(10);burst(g.x,g.dist,'#FF8A65',20,200);
 }
 function shake(n){if(G)G.shake=Math.max(G.shake,n)}
 
