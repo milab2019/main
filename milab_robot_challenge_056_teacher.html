@@ -57,6 +57,8 @@ main{min-height:0;position:relative}
 #qrBig{width:min(26vw,46vh);height:min(26vw,46vh);background:#fff;border-radius:1.2em;padding:1em;display:flex;box-shadow:0 1.5em 3em rgba(0,0,0,.35)}
 .bigcode{margin-top:.8em;font-size:1.2em;color:var(--mute);font-weight:800}
 .bigcode b{display:block;font-size:4.2em;letter-spacing:.15em;color:#fff;line-height:1.05}
+.pcjoin{margin-top:.7em;padding:.5em .9em;border-radius:.8em;background:rgba(32,160,224,.15);font-weight:800;font-size:1.05em}
+.pcjoin b{color:#fff;letter-spacing:.02em}
 .url{margin-top:.4em;font-size:.95em;color:#8FD6FF;word-break:break-all;font-weight:700}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;flex:1;min-height:0}
 .tcard{border-radius:1.1em;padding:.8em;background:rgba(0,0,0,.18);border:2px solid;display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -192,6 +194,7 @@ footer{display:flex;align-items:center;gap:.8em}
         <div id="qrBig"></div>
         <div class="bigcode">방 번호<b id="roomCode2">----</b></div>
         <div class="url" id="joinUrl"></div>
+        <div class="pcjoin">💻 컴퓨터실: <b>milab2019.github.io/rc</b> 접속 → 방 번호 <b id="roomCode3">----</b> 입력</div>
       </div>
       <div class="panel">
         <div class="ptitle">입장한 친구들 <small id="lobbyCnt">0명 · 이름을 두 번 누르면 내보내기</small></div>
@@ -613,7 +616,7 @@ function downloadCSV(){
 /* QR (qrcodejs v1.0.0, div 컨테이너 · canvas 숨김 → img 300ms 뒤 표시) */
 function joinUrl(){var u=new URL(STUDENT_FILE,location.href);u.search='?room='+T.room+(LOCAL?'&local=1':'');u.hash='';return u.toString()}
 function buildQR(){
-  var url=joinUrl();$('joinUrl').textContent=url.replace(/^https?:\/\//,'');$('roomCode').textContent=T.room;$('roomCode2').textContent=T.room;
+  var url=joinUrl();$('joinUrl').textContent=url.replace(/^https?:\/\//,'');$('roomCode').textContent=T.room;$('roomCode2').textContent=T.room;$('roomCode3').textContent=T.room;
   ['qrSmall','qrBig'].forEach(function(id){var el=$(id);el.innerHTML='';
     if(typeof QRCode==='undefined'){el.innerHTML='<div style="color:#333;font-weight:800;margin:auto;text-align:center;font-size:.9em">QR 모듈을<br>불러오지 못했어요</div>';return}
     try{new QRCode(el,{text:url,width:id==='qrBig'?512:160,height:id==='qrBig'?512:160,correctLevel:QRCode.CorrectLevel.M});

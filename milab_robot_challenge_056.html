@@ -171,7 +171,7 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
     <p class="sub" style="margin-top:6px" id="lobbySub">라운드가 시작되면 화면이 자동으로 바뀌어요.</p>
     <div style="margin-top:14px" id="lobbyNext"></div>
     <button class="btn" id="btnPractice">🕹️ 연습 주행 해보기</button>
-    <p class="note">왼쪽을 누른 채 움직이면 조종, 오른쪽을 누르면 특수 기능!<br>연습 점수는 순위에 들어가지 않아요.</p>
+    <p class="note" id="ctlNote">왼쪽을 누른 채 움직이면 조종, 오른쪽을 누르면 특수 기능!<br>연습 점수는 순위에 들어가지 않아요.</p>
     <div class="opt" style="justify-content:center;gap:12px">🗣️ 사투리 해설 음성 <button class="sw" id="swVoice2" aria-label="사투리 해설 음성"></button></div>
     <button class="btn ghost" id="btnRejoin">이름·모둠 바꾸기</button>
   </div>
@@ -215,6 +215,7 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
 var SB_URL='https://hgchewdgaothzbkucqgr.supabase.co';
 var SB_KEY='sb_publishable_uEHahK6LfQO0xAp3pTQp2g_pvrcSUTW';
 var Q=new URLSearchParams(location.search);
+var IS_PC=!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&!('ontouchstart' in window);
 var LOCAL=Q.get('local')==='1', BOT=Q.get('bot')==='1';
 var TEAMS=[
   {n:'1모둠',c:'#FF5A5F'},{n:'2모둠',c:'#FF9F1C'},{n:'3모둠',c:'#FFD23F'},
@@ -489,7 +490,7 @@ function renderLobby(){
   $('lobbyEmoji').textContent=m.emoji;
   $('lobbyTitle').textContent=!ST.ph?'선생님 화면과 연결하는 중…':'다음: '+(nextR+1)+'라운드 '+m.name+' · '+m.title;
   $('lobbySub').textContent=ST.nextIn>0?'약 '+Math.ceil(ST.nextIn/1000)+'초 뒤 자동으로 시작해요!':'선생님이 시작하면 화면이 자동으로 바뀌어요.';
-  $('lobbyNext').innerHTML='<span class="tag">조종: 왼쪽 드래그 · 특수 기능: '+m.act+'</span>';
+  $('lobbyNext').innerHTML='<span class="tag">'+(IS_PC?'⌨️ 방향키(또는 WASD) 조종 · 스페이스바: '+m.act:'조종: 왼쪽 드래그 · 특수 기능: '+m.act)+'</span>';
   show('sLobby');
 }
 function myRanks(){ return (ST.ranks&&ME&&ST.ranks[ME.id])||null }
@@ -566,7 +567,7 @@ window.addEventListener('resize',resize);resize();
 cv.addEventListener('pointerdown',function(e){
   e.preventDefault();unlockAudio();
   if(e.clientX<CW*.5&&!IN.joy){IN.joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}}
-  else if(e.clientX>=CW*.5&&IN.actId==null){IN.actId=e.pointerId;IN.act=true;IN.actX=e.clientX;IN.actY=e.clientY}
+  else if(e.clientX>=CW*.5&&IN.actId==null){IN.actId=e.pointerId;IN.act=true;IN.pulse=true;IN.actX=e.clientX;IN.actY=e.clientY}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
 },{passive:false});
 cv.addEventListener('pointermove',function(e){
@@ -576,10 +577,10 @@ cv.addEventListener('pointermove',function(e){
 },{passive:false});
 function upPtr(e){if(IN.joy&&e.pointerId===IN.joy.id){IN.joy=null;IN.jx=0;IN.jy=0}if(e.pointerId===IN.actId){IN.actId=null;IN.act=false}}
 cv.addEventListener('pointerup',upPtr);cv.addEventListener('pointercancel',upPtr);cv.addEventListener('lostpointercapture',upPtr);
-window.addEventListener('keydown',function(e){if(document.activeElement&&document.activeElement.tagName==='INPUT')return;IN.keys[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault()});
+window.addEventListener('keydown',function(e){if(document.activeElement&&document.activeElement.tagName==='INPUT')return;var k=e.key.toLowerCase();if((k===' '||k==='shift')&&!IN.keys[k])IN.pulse=true;IN.keys[k]=true;if(e.key===' '||e.key.indexOf('Arrow')===0)e.preventDefault()});
 window.addEventListener('keyup',function(e){IN.keys[e.key.toLowerCase()]=false});
 function readInput(){
-  var k=IN.keys,x=IN.jx,y=IN.jy,a=IN.act;
+  var k=IN.keys,x=IN.jx,y=IN.jy,a=IN.act||IN.pulse;IN.pulse=false;
   if(k.arrowleft||k.a)x=-1;if(k.arrowright||k.d)x=1;if(k.arrowup||k.w)y=-1;if(k.arrowdown||k.s)y=1;if(k[' ']||k.shift)a=true;
   if(tiltOn&&tilt.ok&&!IN.joy){x=tilt.x;y=tilt.y}
   if(BOT&&G){var b=botInput();x=b.x;y=b.y;a=b.a}
@@ -682,7 +683,7 @@ function beginLoop(remain){
   practice=G.practice;G.running=true;G.endAt=performance.now()+remain*1000;G.last=performance.now();
   $('hud').classList.add('on');$('ctlhint').classList.add('on');$('wait').classList.remove('on');
   $('hRound').innerHTML=(G.solo?(G.round+1)+'R 혼자 · ':practice?'연습 · ':(G.round+1)+'R ')+G.M.name+'<b>'+G.M.title+'</b>';
-  $('actHint').textContent='오른쪽: '+G.M.act+' ▶';
+  $('actHint').textContent=IS_PC?'스페이스바: '+G.M.act+' ▶':'오른쪽: '+G.M.act+' ▶';$('ctlhint').firstElementChild.textContent=IS_PC?'⌨️ 방향키: 조종 (↑ 빨리 · ↓ 천천히)':'◀ 왼쪽: 조종';
   $('hRank').textContent=G.solo?('혼자 해보기 · '+(G.round+1)+'/3 라운드'):practice?'연습 주행 (점수 미반영)':'순위 집계 중';
   startEngine(G.kind);
   if(!practice){playedRound=G.round;sendScore(true)}
@@ -1002,7 +1003,7 @@ function drawControls(g){
   var R=Math.min(70,CW*.16);
   if(IN.joy){ctx.globalAlpha=.9;ctx.fillStyle='rgba(255,255,255,.12)';ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(IN.joy.ox,IN.joy.oy,R,0,6.28);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(IN.joy.x,IN.joy.y,R*.42,0,6.28);ctx.fill()}
-  else if(!(tiltOn&&tilt.ok)){ctx.globalAlpha=.35;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R+26,CH-R-40,R,0,6.28);ctx.stroke();ctx.beginPath();ctx.arc(R+26,CH-R-40,R*.42,0,6.28);ctx.stroke()}
+  else if(!(tiltOn&&tilt.ok)&&!IS_PC){ctx.globalAlpha=.35;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R+26,CH-R-40,R,0,6.28);ctx.stroke();ctx.beginPath();ctx.arc(R+26,CH-R-40,R*.42,0,6.28);ctx.stroke()}
   var bx=CW-R-30,by=CH-R-46,br=R*.8,ready=g.actCd<=0;
   ctx.globalAlpha=ready?.95:.6;ctx.fillStyle=g.actT>0?'#7CF5FF':ready?'#F09070':'rgba(255,255,255,.18)';ctx.beginPath();ctx.arc(bx,by,br,0,6.28);ctx.fill();
   if(!ready){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(bx,by,br+4,-1.57,-1.57+6.28*(1-g.actCd/g.M.actCd));ctx.stroke()}
@@ -1081,6 +1082,7 @@ $('btnPractice').onclick=function(){
 };
 
 /* ---------- 시작 ---------- */
+if(IS_PC)$('ctlNote').innerHTML='⌨️ 방향키(또는 W·A·S·D)로 조종, 스페이스바로 특수 기능!<br>마우스로 왼쪽을 끌어도 조종할 수 있어요. 연습 점수는 순위에 들어가지 않아요.';
 if(ME&&room&&ME.room===room&&ME.id){ enterRoom() } else { show('sJoin') }
 if(BOT){
   setTimeout(function(){
