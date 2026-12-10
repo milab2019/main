@@ -143,12 +143,37 @@ footer{display:flex;align-items:center;gap:.8em}
 .mbtns{display:flex;gap:.7em;flex-wrap:wrap;margin-top:1.2em}
 .danger{border-top:1px solid var(--line);margin-top:.6em;padding-top:1em}
 .danger .btn{font-size:1.05em}
+#gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;
+  background:radial-gradient(90% 70% at 15% 0%,#1B3A80 0%,rgba(11,20,48,0) 60%),radial-gradient(70% 60% at 100% 100%,#3a1f4f 0%,rgba(11,20,48,0) 60%),#0B1430}
+#gate.off{display:none}
+.gbox{width:min(30em,90vw);text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:1.6em;padding:2.2em 2em;font-size:max(15px,var(--fs))}
+.gbox .lock{font-size:3em}
+.gbox h1{font-size:1.9em;font-weight:900;margin:.3em 0 .2em}
+.gbox p{color:var(--mute);font-weight:700;line-height:1.6}
+.gbox input{width:100%;margin-top:1.2em;font-size:1.6em;letter-spacing:.3em;text-align:center;padding:.6em;border-radius:.6em;border:2px solid var(--line);background:rgba(0,0,0,.3);color:#fff;font-weight:900;outline:none}
+.gbox input:focus{border-color:var(--sky)}
+.gbox .gerr{color:#FF8A8A;font-weight:800;min-height:1.4em;margin-top:.6em}
+.gbox label{display:flex;align-items:center;justify-content:center;gap:.5em;color:var(--mute);font-weight:700;margin-top:.4em;cursor:pointer}
+.gbox .btn{width:100%;margin-top:.8em}
+.gbox a{display:inline-block;margin-top:1.2em;color:#8FD6FF;font-weight:800;text-decoration:none}
+.shake{animation:gshake .35s}
+@keyframes gshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #toast{position:fixed;left:50%;top:1.2em;transform:translateX(-50%);background:#13204A;border:1px solid var(--line);padding:.7em 1.2em;border-radius:1em;font-weight:800;z-index:60;display:none}
 #toast.on{display:block}
 .mini{font-size:.9em;color:var(--mute);font-weight:700}
 </style>
 </head>
 <body>
+<div id="gate"><form class="gbox" id="gateForm" autocomplete="off">
+  <div class="lock">🔐</div>
+  <h1>로봇 챌린지 교사용 화면</h1>
+  <p>단체방을 만들고 순위표를 보는 화면이에요.<br>선생님 비밀번호를 입력해 주세요.</p>
+  <input id="gatePw" type="password" inputmode="numeric" maxlength="20" placeholder="비밀번호" autocomplete="off">
+  <div class="gerr" id="gateErr"></div>
+  <label><input type="checkbox" id="gateRemember" checked style="width:auto;margin:0;letter-spacing:0"> 이 기기에서 12시간 동안 기억하기</label>
+  <button class="btn pri" type="submit">열기</button>
+  <a href="milab_robot_challenge_056.html">🎮 학생이라면 혼자 해보기로 가기 →</a>
+</form></div>
 <div class="app">
   <header>
     <div class="logo"><small>MILAB ROBOT CHALLENGE</small><b>로봇 챌린지 <span>육·해·공</span></b></div>
@@ -605,14 +630,39 @@ function confetti(){
     if(now-t0<7000)requestAnimationFrame(f);else cx.clearRect(0,0,W,H)})(t0);
 }
 
+/* ---------- 교사 비밀번호 (정적 사이트용 가벼운 잠금) ---------- */
+function sha256(ascii){function r(v,a){return(v>>>a)|(v<<(32-a))}var mp=Math.pow,mw=mp(2,32),res='',w=[],abl=ascii.length*8,h=sha256.h=sha256.h||[],k=sha256.k=sha256.k||[],pl=k.length,ic={};
+for(var c=2;pl<64;c++){if(!ic[c]){for(var i=0;i<313;i+=c)ic[i]=c;h[pl]=(mp(c,.5)*mw)|0;k[pl++]=(mp(c,1/3)*mw)|0}}
+ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';for(i=0;i<ascii.length;i++){var j=ascii.charCodeAt(i);if(j>>8)return;w[i>>2]|=j<<((3-i)%4)*8}
+w[w.length]=((abl/mw)|0);w[w.length]=(abl);h=h.slice(0,8);
+for(j=0;j<w.length;){var W=w.slice(j,j+=16),oh=h;for(i=0;i<64;i++){var w15=W[i-15],w2=W[i-2],a=h[0],e=h[4],
+t1=h[7]+(r(e,6)^r(e,11)^r(e,25))+((e&h[5])^((~e)&h[6]))+k[i]+(W[i]=(i<16)?W[i]:(W[i-16]+(r(w15,7)^r(w15,18)^(w15>>>3))+W[i-7]+(r(w2,17)^r(w2,19)^(w2>>>10)))|0),
+t2=(r(a,2)^r(a,13)^r(a,22))+((a&h[1])^(a&h[2])^(h[1]&h[2]));h=[(t1+t2)|0].concat(h);h[4]=(h[4]+t1)|0}for(i=0;i<8;i++)h[i]=(h[i]+oh[i])|0}
+for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(h[i]>>(j*8))&255;res+=((b<16)?0:'')+b.toString(16)}return res}
+var PW_HASH='6f08b235c37775eada25085beac5054abc7e13cbd87868779c3ac77dc81bb78f',OK_KEY='milab-rc-teacher-ok';
+function pwHash(pw){return sha256('milab-rc|'+String(pw).trim())}
+function remembered(){try{var o=JSON.parse(localStorage.getItem(OK_KEY)||'null');return o&&o.h===PW_HASH&&o.until>Date.now()}catch(e){return false}}
+$('gateForm').addEventListener('submit',function(e){
+  e.preventDefault();unlock();var pw=$('gatePw').value;
+  if(pwHash(pw)===PW_HASH){
+    try{if($('gateRemember').checked)localStorage.setItem(OK_KEY,JSON.stringify({h:PW_HASH,until:Date.now()+12*3600*1000}));else localStorage.removeItem(OK_KEY)}catch(_){}
+    $('gate').classList.add('off');boot();ga('rc_t_unlock');
+  }else{$('gateErr').textContent='비밀번호가 맞지 않아요.';var b=this;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('gatePw').select()}
+});
+
 /* ---------- 시작 ---------- */
-connect();buildQR();render(true);
-maybeAskResume();
-setInterval(tick,250);
-setInterval(function(){broadcast(false);if(dirty||T.ph==='play'||T.ph==='result'||T.ph==='final')render();else{$('cntNow').textContent=activeCount()}},1000);
-setInterval(function(){feedDirty=true;renderFeed()},10000);
-window.addEventListener('resize',function(){render(true)});
-window.addEventListener('beforeunload',save);
+var booted=false;
+function boot(){
+  if(booted)return;booted=true;
+  connect();buildQR();render(true);
+  maybeAskResume();
+  setInterval(tick,250);
+  setInterval(function(){broadcast(false);if(dirty||T.ph==='play'||T.ph==='result'||T.ph==='final')render();else{$('cntNow').textContent=activeCount()}},1000);
+  setInterval(function(){feedDirty=true;renderFeed()},10000);
+  window.addEventListener('resize',function(){render(true)});
+  window.addEventListener('beforeunload',save);
+}
+if(remembered()){$('gate').classList.add('off');boot()}else{setTimeout(function(){try{$('gatePw').focus()}catch(e){}},100)}
 </script>
 </body>
 </html>

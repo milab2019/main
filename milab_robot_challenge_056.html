@@ -122,6 +122,11 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
 .podium-mini{margin-top:14px;text-align:left;font-size:14px;line-height:1.9;font-weight:700}
 .podium-mini b{color:#FFD23F}
 .note{font-size:12px;color:var(--mute);margin-top:12px;line-height:1.5}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px;font-weight:800;margin:18px 0 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.15)}
+.or+.btn{margin-top:12px}
+.tlink{display:block;text-align:center;margin-top:14px;color:#8FD6FF;font-size:13px;font-weight:800;text-decoration:none}
+.sbest{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:12px;background:rgba(255,210,63,.18);color:#FFD23F;font-weight:900;font-size:13px}
 .tag{display:inline-block;padding:3px 9px;border-radius:9px;background:rgba(32,160,224,.18);color:#8FD6FF;font-size:12px;font-weight:800}
 </style>
 </head>
@@ -147,6 +152,12 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
     <div class="opt">🗣️ 사투리 해설 음성 <button class="sw" id="swVoice" aria-label="사투리 해설 음성"></button></div>
     <div class="err" id="joinErr"></div>
     <button class="btn" id="btnJoin">입장하기</button>
+    <div id="soloBox">
+      <div class="or"><span>또는</span></div>
+      <button class="btn coral" id="btnSolo">🎮 혼자 해보기 (방 번호 없이)</button>
+      <p class="note center">육지·바다·하늘 3라운드를 혼자 플레이해요 · 라운드당 1분<br>이름·모둠은 안 골라도 돼요</p>
+      <a class="tlink" href="milab_robot_challenge_056_teacher.html">👩‍🏫 선생님이신가요? 단체방 교사용 화면 열기 →</a>
+    </div>
   </div>
 </section>
 
@@ -393,7 +404,12 @@ var room=(Q.get('room')||'').replace(/\D/g,'').slice(0,4);
   var tb=$('teamBtns');
   TEAMS.forEach(function(t,i){var b=document.createElement('button');b.innerHTML='<i style="background:'+t.c+'"></i>'+t.n;b.dataset.i=i;
     b.onclick=function(){[].forEach.call(tb.children,function(x){x.classList.remove('sel');x.style.background=''});b.classList.add('sel');b.style.background=t.c+'40';};tb.appendChild(b)});
-  if(room){$('roomBox').style.display='none'}
+  if(room){$('roomBox').style.display='none';$('soloBox').style.display='none'}
+  else{ // 포트폴리오 등에서 방 번호 없이 온 방문자: 혼자 해보기를 맨 위로
+    var sb=$('soloBox'),or=sb.querySelector('.or'),tl=sb.querySelector('.tlink'),md=document.querySelector('#sJoin .modes');
+    md.parentNode.insertBefore(sb,md.nextSibling);or.querySelector('span').textContent='수업 중이라면 방 번호로 입장';sb.appendChild(or);
+    $('btnJoin').parentNode.insertBefore(tl,$('btnJoin').nextSibling);
+  }
   if(ME){ $('inName').value=ME.name||''; if(ME.team!=null){var b=tb.children[ME.team];if(b)b.click()} if(!room&&ME.room)$('inRoom').value=ME.room }
   syncVoiceSw();
   ['swVoice','swVoice2'].forEach(function(id){$(id).onclick=function(){voiceOn=!voiceOn;lsSet('milab-rc-voice',voiceOn);syncVoiceSw();unlockTTS();
@@ -665,13 +681,13 @@ function startRound(r,seed,dur,remain){
 function beginLoop(remain){
   practice=G.practice;G.running=true;G.endAt=performance.now()+remain*1000;G.last=performance.now();
   $('hud').classList.add('on');$('ctlhint').classList.add('on');$('wait').classList.remove('on');
-  $('hRound').innerHTML=(practice?'연습 · ':(G.round+1)+'R ')+G.M.name+'<b>'+G.M.title+'</b>';
+  $('hRound').innerHTML=(G.solo?(G.round+1)+'R 혼자 · ':practice?'연습 · ':(G.round+1)+'R ')+G.M.name+'<b>'+G.M.title+'</b>';
   $('actHint').textContent='오른쪽: '+G.M.act+' ▶';
-  $('hRank').textContent=practice?'연습 주행 (점수 미반영)':'순위 집계 중';
+  $('hRank').textContent=G.solo?('혼자 해보기 · '+(G.round+1)+'/3 라운드'):practice?'연습 주행 (점수 미반영)':'순위 집계 중';
   startEngine(G.kind);
   if(!practice){playedRound=G.round;sendScore(true)}
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
-  ga(practice?'rc_practice':'rc_round_start',{round:G.round+1});
+  ga(G.solo?'rc_solo_round':practice?'rc_practice':'rc_round_start',{round:G.round+1});
   setTimeout(function(){$('ctlhint').classList.remove('on')},6000);
   setTimeout(function(){if(G&&G.running)say('start',3)},350);
 }
@@ -690,6 +706,7 @@ function endRound(why){
     sendScore(true);
     ga('rc_round_end',{round:G.round+1,score:G.score,finished:G.finished?1:0});}
   stopGame();
+  if(G.solo){soloEnd();return}
   if(wasPractice){toastMsg('연습 끝!','점수 '+G.score+'점 · 실제 라운드를 기다려요',1800);setTimeout(function(){if(!(G&&G.running))renderLobby()},1600);return}
   if(ST.ph==='final')renderFinal();
   else if(ST.ph==='result')renderResult();
@@ -952,7 +969,7 @@ function drawObs(e,y,t){
   ctx.restore();
 }
 function drawPlayer(g){
-  var x=g.x,y=VIEW.py,tc=ME?TEAMS[ME.team].c:'#20A0E0',tilt=clamp(g.vx/300,-1,1);
+  var x=g.x,y=VIEW.py,tc=g.solo?TEAMS[SOLO.team].c:ME?TEAMS[ME.team].c:'#20A0E0',tilt=clamp(g.vx/300,-1,1);
   var blink=g.inv>0&&Math.floor(g.t*14)%2===0;
   ctx.save();ctx.translate(x,y);if(blink)ctx.globalAlpha=.45;
   if(g.kind!=='air'){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(4,8,18,24,0,0,6.28);ctx.fill()}
@@ -1003,6 +1020,58 @@ function botInput(){
   var tx=best==null?g.course.C(g.dist):best,x=clamp((tx-g.x)/40,-1,1);if(danger)x=danger;
   return{x:x,y:-.3+Math.sin(g.t)*.3,a:Math.random()<.01};
 }
+
+/* ---------- 혼자 해보기 (방 없이 개인 플레이) ---------- */
+var SOLO={scores:[null,null,null],stats:[null,null,null],name:'',team:4};
+function localCountdown(label,cb){
+  $('count').classList.add('on');$('countLbl').innerHTML=label;var end=performance.now()+3000,last=-1,myG=G;
+  (function t(){if(G!==myG)return;var left=(end-performance.now())/1000,n=Math.ceil(left);
+    if(n!==last){last=n;var el=$('countN');el.textContent=n>0?n:'GO!';el.style.animation='none';void el.offsetWidth;el.style.animation='';SFX.beep(n<=0)}
+    if(left>-0.5)G.cdRaf=requestAnimationFrame(t);else{$('count').classList.remove('on');cb()}})();
+}
+function startSolo(r){
+  unlockAudio();requestWake();
+  var m=MODES[ROUNDS[r]];
+  prepGame(r,Math.floor(Math.random()*1e9),60,true);G.solo=true;
+  show(null);$('hud').classList.remove('on');drawFrame(0);
+  localCountdown((r+1)+'라운드 · '+m.emoji+' '+m.name+' '+m.title+'<br><span style="font-size:15px;color:#fff">'+m.item+'를 모으고 장애물을 피하세요!</span><br><span style="font-size:13px;color:#FFE08A">해설: '+CAST[ROUNDS[r]].av+' '+CAST[ROUNDS[r]].who+'</span>',function(){beginLoop(60)});
+}
+function soloEnd(){
+  var r=G.round,m=G.M;SOLO.scores[r]=G.score;SOLO.stats[r]=[G.items,G.gates,G.quizOk,G.quizN,G.maxCombo,G.finished];
+  var last=r>=2;
+  $('resultCard').innerHTML='<div class="brand">혼자 해보기 · '+(r+1)+'라운드 '+m.name+'</div><div class="pulse" style="margin:14px auto">'+(G.finished?'🏁':m.emoji)+'</div>'+
+   '<h2 style="font-size:22px;font-weight:900">'+(G.finished?'완주 성공!':'시간 종료!')+'</h2>'+
+   '<div class="big-rank" style="margin-top:8px">'+G.score+'<span style="font-size:22px"> 점</span></div>'+
+   '<div class="stat-grid"><div class="stat"><b>'+G.items+'</b><span>'+m.item+'</span></div><div class="stat"><b>'+G.gates+'</b><span>체크포인트</span></div>'+
+   '<div class="stat"><b>'+G.quizOk+'/'+G.quizN+'</b><span>퀴즈 정답</span></div><div class="stat"><b>'+G.maxCombo+'</b><span>최고 콤보</span></div></div>'+
+   (last?'<button class="btn coral" id="soloNext">🏆 최종 결과 보기</button>':'<button class="btn" id="soloNext">▶ 다음: '+(r+2)+'라운드 '+MODES[ROUNDS[r+1]].emoji+' '+MODES[ROUNDS[r+1]].name+'</button>')+
+   '<button class="btn ghost" id="soloRetry">↺ 이 라운드 다시 하기</button><button class="btn ghost" id="soloHome">처음 화면으로</button>';
+  show('sResult');
+  $('soloNext').onclick=function(){if(last)soloFinal();else startSolo(r+1)};
+  $('soloRetry').onclick=function(){startSolo(r)};
+  $('soloHome').onclick=function(){show('sJoin')};
+}
+function soloFinal(){
+  var tot=SOLO.scores.reduce(function(a,b){return a+(b||0)},0),best=lsGet('milab-rc-solo-best',0),isNew=tot>best;
+  if(isNew)lsSet('milab-rc-solo-best',tot);
+  var medal=tot>=6000?'🥇':tot>=3500?'🥈':'🥉';
+  ga('rc_solo_final',{score:tot});
+  $('resultCard').innerHTML='<div class="brand">혼자 해보기 · 최종 결과</div><div class="pulse" style="margin:14px auto">'+medal+'</div>'+
+   '<div class="sub">'+(SOLO.name?escapeHtml(SOLO.name)+' 님의 ':'')+'육·해·공 총점</div><div class="big-rank">'+tot+'<span style="font-size:22px"> 점</span></div>'+
+   (isNew?'<div class="sbest">🎉 이 기기 최고 기록 경신!</div>':'<div class="sbest">이 기기 최고 기록 '+best+'점</div>')+
+   '<div class="stat-grid" style="grid-template-columns:1fr 1fr 1fr">'+[0,1,2].map(function(i){var M=MODES[ROUNDS[i]];return'<div class="stat"><b>'+(SOLO.scores[i]==null?'-':SOLO.scores[i])+'</b><span>'+M.emoji+' '+M.name+'</span></div>'}).join('')+'</div>'+
+   '<p class="note">오늘 조종한 로봇들은 실제로 자율주행 엔지니어, 해양 로봇 엔지니어, 드론 조종사가 만들고 다뤄요.<br><b style="color:#fff">반 전체가 실시간으로 겨루는 단체전</b>은 선생님 화면으로 진행돼요. (미랩 문의 043-847-8627)</p>'+
+   '<button class="btn" id="soloAgain">🔁 처음부터 다시 도전</button><button class="btn ghost" id="soloHome2">처음 화면으로</button>';
+  show('sResult');
+  $('soloAgain').onclick=function(){SOLO.scores=[null,null,null];startSolo(0)};
+  $('soloHome2').onclick=function(){show('sJoin')};
+}
+$('btnSolo').onclick=function(){
+  var nm=cleanName($('inName').value),sel=document.querySelector('#teamBtns .sel');
+  SOLO.name=nm;SOLO.team=sel?+sel.dataset.i:4;SOLO.scores=[null,null,null];
+  if(tiltOn)askTilt();
+  ga('rc_solo_start');startSolo(0);
+};
 
 /* ---------- 연습 주행 ---------- */
 $('btnPractice').onclick=function(){
