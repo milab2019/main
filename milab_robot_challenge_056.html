@@ -94,11 +94,10 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
   box-shadow:0 12px 30px rgba(0,0,0,.35)}
 #qbanner.on{opacity:1;transform:translateX(-50%) scale(1)}
 #qbanner small{display:block;font-size:11px;letter-spacing:.1em;opacity:.75}
-#say{position:fixed;left:10px;top:calc(104px + var(--safe-t));z-index:11;display:flex;align-items:center;gap:8px;max-width:min(88vw,420px);
+#say{position:fixed;left:10px;top:calc(198px + var(--safe-t));z-index:11;display:flex;align-items:center;gap:8px;max-width:min(88vw,420px);
   background:rgba(255,255,255,.95);color:#1A2744;border-radius:18px 18px 18px 4px;padding:8px 12px;font-weight:900;font-size:15px;line-height:1.3;
   box-shadow:0 8px 22px rgba(0,0,0,.3);pointer-events:none;opacity:0;transform:translateY(-6px) scale(.96);transition:.22s}
 #say.on{opacity:1;transform:none}
-#say.low{top:calc(196px + var(--safe-t))}
 #say .av{font-size:24px;flex:none}
 #say small{display:block;font-size:10px;color:#5b6b8c;font-weight:800;letter-spacing:.02em}
 #toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:12;font-weight:900;font-size:26px;text-align:center;
@@ -108,6 +107,27 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
 #count{position:fixed;inset:0;display:none;place-items:center;z-index:15;pointer-events:none;background:rgba(5,10,30,.35)}
 #count.on{display:grid}
 #count .n{font-size:140px;font-weight:900;text-shadow:0 10px 40px rgba(0,0,0,.6);animation:pop .9s ease-out}
+#tbar{height:6px;border-radius:6px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
+#tbar i{display:block;height:100%;width:100%;border-radius:6px;background:#3DDC84;transition:width .1s linear,background .4s}
+#hScore.up{animation:sup .35s ease-out}#hScore.down{animation:sdown .4s ease-out;color:#FF7A7A}
+@keyframes sup{0%{transform:scale(1)}40%{transform:scale(1.35);color:#FFE066}100%{transform:scale(1)}}
+@keyframes sdown{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#flash{position:fixed;inset:0;z-index:16;display:none;place-items:center;text-align:center;pointer-events:none;background:radial-gradient(circle,rgba(20,40,110,.75),rgba(5,10,30,.85))}
+#flash.on{display:grid}
+#flash .fe{font-size:64px}
+#flash .fb{font-size:72px;font-weight:900;color:#FFD23F;line-height:1.05;text-shadow:0 6px 24px rgba(0,0,0,.5);animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+#flash .fs{font-size:18px;font-weight:800;color:#DDE8FF;margin-top:10px}
+.demo{position:absolute;bottom:calc(14px + var(--safe-b));left:0;right:0;display:flex;justify-content:center;gap:22px;pointer-events:none}
+.demo>div{width:136px;text-align:center;background:rgba(8,14,36,.72);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:9px 8px}
+.demo b{display:block;font-size:13px;margin-top:8px}.demo span{display:block;font-size:12px;color:#9DB0D8;font-weight:800}
+.ring{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);margin:0 auto;position:relative}
+.ring i{position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;left:19px;top:19px;animation:joy 1.6s ease-in-out infinite}
+@keyframes joy{0%,100%{transform:translateX(0)}25%{transform:translateX(-18px)}75%{transform:translateX(18px)}}
+.tapb{width:64px;height:64px;border-radius:50%;background:#F09070;margin:0 auto;display:grid;place-items:center;font-size:12px;font-weight:900;animation:tapp 1.2s ease-in-out infinite}
+@keyframes tapp{0%,60%,100%{transform:scale(1)}70%{transform:scale(.85)}}
+.kb{display:inline-grid;grid-template-columns:repeat(3,26px);gap:4px;justify-content:center}
+.kb span,.spk{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.18);font-size:13px;font-weight:900;color:#fff}
+.kb span.h{visibility:hidden}.spk{width:110px;margin:0 auto;height:30px;font-size:12px;animation:tapp 1.2s ease-in-out infinite}
 #count .lbl{position:absolute;top:28%;font-size:20px;font-weight:900;color:#BFE7FF;text-align:center;width:100%}
 @keyframes pop{0%{transform:scale(2);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.9}}
 #ctlhint{position:fixed;bottom:calc(14px + var(--safe-b));left:0;right:0;display:none;justify-content:space-between;padding:0 18px;z-index:9;pointer-events:none;
@@ -188,6 +208,7 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
     <div class="hpill hscore"><b id="hScore">0</b><span>점</span></div>
     <div class="hpill htime" id="hTimeBox"><span class="hround">남은 시간</span><b id="hTime">2:00</b></div>
   </div>
+  <div id="tbar"><i id="tbarI"></i></div>
   <div class="hud-sub">
     <div class="hpill" id="hRank">순위 집계 중</div>
     <div class="hpill" id="combo"></div>
@@ -197,7 +218,8 @@ label.lb{display:block;font-size:13px;color:var(--mute);margin:16px 0 7px;font-w
 <div id="qbanner"></div>
 <div id="toast"></div>
 <div id="say"><span class="av" id="sayAv">🤖</span><div><small id="sayWho"></small><span id="sayTxt"></span></div></div>
-<div id="count"><div class="lbl" id="countLbl"></div><div class="n" id="countN">3</div></div>
+<div id="count"><div class="lbl" id="countLbl"></div><div class="n" id="countN">3</div><div class="demo" id="ctlDemo"></div></div>
+<div id="flash"><div><div class="fe" id="fE"></div><div class="fb" id="fB"></div><div class="fs" id="fS"></div></div></div>
 <div id="ctlhint"><span>◀ 왼쪽: 조종</span><span id="actHint">오른쪽: 부스터 ▶</span></div>
 <div id="wait"></div>
 <div id="netdot" title="연결 상태"></div>
@@ -348,7 +370,7 @@ function say(ev,prio,chance){
   var list=c[ev],txt=list[Math.floor(Math.random()*list.length)];
   sayLast=now;sayPrio=prio;
   $('sayAv').textContent=c.av;$('sayWho').textContent=c.who;$('sayTxt').textContent=txt;
-  var b=$('say');b.classList.toggle('low',$('qbanner').classList.contains('on'));b.classList.add('on');
+  var b=$('say');b.classList.add('on');
   clearTimeout(sayT);sayT=setTimeout(function(){b.classList.remove('on');sayPrio=-1},2300);
   if(voiceOn&&!muted&&!BOT&&window.speechSynthesis){
     try{speakDialect(c,G.kind,txt,prio>=2||speechSynthesis.speaking)}catch(e){}
@@ -502,10 +524,10 @@ function onMsg(ev,p){
     }else if(G&&G.running&&G.round===p.r&&!practice){ G.endAt=performance.now()+p.rem }
   }else if(p.ph==='grace'||p.ph==='result'){
     if(G&&G.running&&!practice&&G.round===p.r)endRound('time');
-    if(p.ph==='result'&&shownResult!==p.r&&!(G&&G.running)){shownResult=p.r;renderResult()}
+    if(p.ph==='result'&&shownResult!==p.r&&!(G&&G.running)){shownResult=p.r;renderResult();fanfareS();flashBig('🏆',(p.r+1)+'라운드 결과!',(myRanks()&&myRanks()[0]?'나는 라운드 '+myRanks()[0]+'위':'선생님 화면을 봐요'),1800)}
   }else if(p.ph==='final'){
     if(G&&G.running&&!practice)endRound('time');
-    if(!shownFinal&&!(G&&G.running)){shownFinal=true;renderFinal()}
+    if(!shownFinal&&!(G&&G.running)){shownFinal=true;renderFinal();fanfareS();setTimeout(fanfareS,2300)}
   }else if(p.ph==='lobby'){
     shownResult=-1;shownFinal=false;
     if(prev.ph&&prev.ph!=='lobby'){playedRound=-1;roundScores=[null,null,null]}
@@ -682,6 +704,7 @@ function startCountdown(r,seed,dur,remMs){
   if(G.finished){playedRound=r;roundScores[r]=G.score;renderWaitResult('finish');return}
   drawFrame(0);
   $('count').classList.add('on');$('countLbl').innerHTML=(r+1)+'라운드 · '+m.emoji+' '+m.name+' '+m.title+'<br><span style="font-size:15px;color:#fff">'+m.item+'를 모으고 장애물을 피하세요!</span><br><span style="font-size:13px;color:#FFE08A">해설: '+CAST[ROUNDS[r]].av+' '+CAST[ROUNDS[r]].who+'</span>';
+  $('ctlDemo').innerHTML=ctlDemo(m);
   var myG=G,lastN=-1;G.cd=true;G.cdEnd=performance.now()+Math.max(0,remMs||3000);
   (function tick(){
     if(G!==myG||!G.cd)return;
@@ -738,6 +761,7 @@ function endRound(why){
     sendScore(true);
     ga('rc_round_end',{round:G.round+1,score:G.score,finished:G.finished?1:0});}
   stopGame();
+  if(!wasPractice||G.solo)flashBig(G.finished?'🏁':'⏱️',G.finished?'완주!':'TIME UP',G.score+'점 · '+(G.solo?'결과를 확인해요':'결과 발표를 기다려요'),1500);
   if(G.solo){soloEnd();return}
   if(wasPractice){toastMsg('연습 끝!','점수 '+G.score+'점 · 실제 라운드를 기다려요',1800);setTimeout(function(){if(!(G&&G.running))renderLobby()},1600);return}
   if(ST.ph==='final')renderFinal();
@@ -850,6 +874,8 @@ function update(dt,now){
   g.shake=Math.max(0,g.shake-dt*30);
   // HUD
   if(!g._hud||now-g._hud>100){g._hud=now;
+    if(g._ls!=null&&g.score!==g._ls){var hs=$('hScore');hs.classList.remove('up','down');void hs.offsetWidth;hs.classList.add(g.score>g._ls?'up':'down')}g._ls=g.score;
+    var fr=clamp(remain/g.dur,0,1),tb=$('tbarI');tb.style.width=(fr*100)+'%';tb.style.background=fr>.5?'#3DDC84':fr>.2?'#FFD23F':'#FF5A5F';
     $('hScore').textContent=g.score;$('hTime').textContent=fmtTime(remain);$('hTimeBox').classList.toggle('warn',remain<=10);
     var mult=1+Math.min(2,Math.floor(g.combo/5));$('combo').textContent=g.combo>=3?('콤보 '+g.combo+(mult>1?' · x'+mult:'')):'';$('combo').style.visibility=g.combo>=3?'visible':'hidden';
     $('hProg').textContent=g.finished?'완주!':'진행 '+Math.min(100,Math.round(g.dist/g.course.L*100))+'%';}
@@ -883,7 +909,7 @@ function drawFrame(dt){
   ctx.textAlign='center';ctx.font='900 17px system-ui,sans-serif';
   for(var f=0;f<g.floats.length;f++){var fl=g.floats[f];ctx.globalAlpha=1-fl.t;ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';var yy=sy(fl.wy)-30-fl.t*40;ctx.strokeText(fl.txt,fl.x,yy);ctx.fillStyle=fl.c;ctx.fillText(fl.txt,fl.x,yy)}
   ctx.globalAlpha=1;ctx.restore();
-  drawControls(g);
+  if(g.running)drawControls(g);
 }
 function sy(wy){return VIEW.py-(wy-G.dist)}
 function forRows(step,fn){var top=G.dist+VIEW.py+40,bot=G.dist-(VIEW.vh-VIEW.py)-40;var start=Math.floor(top/step)*step;for(var w=start;w>=bot;w-=step)fn(w,sy(w))}
@@ -1055,8 +1081,21 @@ function botInput(){
 
 /* ---------- 혼자 해보기 (방 없이 개인 플레이) ---------- */
 var SOLO={scores:[null,null,null],stats:[null,null,null],name:'',team:4};
+function ctlDemo(M){
+  if(IS_PC)return '<div><div class="kb"><span class="h"></span><span>↑</span><span class="h"></span><span>←</span><span>↓</span><span>→</span></div><b>방향키</b><span>이동 (↑ 빨리)</span></div><div><div class="spk">SPACE</div><b>스페이스바</b><span>'+M.act+'</span></div>';
+  return '<div><div class="ring"><i></i></div><b>왼쪽 누르고 끌기</b><span>로봇 이동</span></div><div><div class="tapb">'+M.act+'</div><b>오른쪽 톡!</b><span>특수 기능</span></div>';
+}
+var flashT=0;
+function flashBig(em,big,sub,ms){$('fE').textContent=em;$('fB').textContent=big;$('fS').textContent=sub||'';var f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(function(){f.classList.remove('on')},ms||1400)}
+function fanfareS(){ // 결과 발표 빰빠밤 (폰용 짧은 버전)
+  if(!AC||muted)return;try{var t0=AC.currentTime+.03;
+  function n(fs,st,d){fs.forEach(function(f){var o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=2200;
+    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.07,st+.03);g.gain.exponentialRampToValueAtTime(.001,st+d);o.connect(lp);lp.connect(g);g.connect(master);o.start(st);o.stop(st+d+.05)})}
+  n([392],t0,.15);n([392],t0+.17,.15);n([392],t0+.34,.15);n([523.25,659.25,783.99],t0+.52,.5);n([466.16,587.33],t0+1.05,.18);n([523.25,659.25,783.99,1046.5],t0+1.25,.9);
+  vibe([60,40,60,40,200])}catch(e){}
+}
 function localCountdown(label,cb){
-  $('count').classList.add('on');$('countLbl').innerHTML=label;var end=performance.now()+3000,last=-1,myG=G;
+  $('ctlDemo').innerHTML=ctlDemo(G.M);$('count').classList.add('on');$('countLbl').innerHTML=label;var end=performance.now()+4000,last=-1,myG=G;
   (function t(){if(G!==myG)return;var left=(end-performance.now())/1000,n=Math.ceil(left);
     if(n!==last){last=n;var el=$('countN');el.textContent=n>0?n:'GO!';el.style.animation='none';void el.offsetWidth;el.style.animation='';SFX.beep(n<=0)}
     if(left>-0.5)G.cdRaf=requestAnimationFrame(t);else{$('count').classList.remove('on');cb()}})();
@@ -1069,7 +1108,7 @@ function startSolo(r){
   localCountdown((r+1)+'라운드 · '+m.emoji+' '+m.name+' '+m.title+'<br><span style="font-size:15px;color:#fff">'+m.item+'를 모으고 장애물을 피하세요!</span><br><span style="font-size:13px;color:#FFE08A">해설: '+CAST[ROUNDS[r]].av+' '+CAST[ROUNDS[r]].who+'</span>',function(){beginLoop(60)});
 }
 function soloEnd(){
-  var r=G.round,m=G.M;SOLO.scores[r]=G.score;SOLO.stats[r]=[G.items,G.gates,G.quizOk,G.quizN,G.maxCombo,G.finished];
+  var r=G.round,m=G.M;SOLO.scores[r]=G.score;setTimeout(fanfareS,900);SOLO.stats[r]=[G.items,G.gates,G.quizOk,G.quizN,G.maxCombo,G.finished];
   var last=r>=2;
   $('resultCard').innerHTML='<div class="brand">혼자 해보기 · '+(r+1)+'라운드 '+m.name+'</div><div class="pulse" style="margin:14px auto">'+(G.finished?'🏁':m.emoji)+'</div>'+
    '<h2 style="font-size:22px;font-weight:900">'+(G.finished?'완주 성공!':'시간 종료!')+'</h2>'+
@@ -1087,7 +1126,7 @@ function soloFinal(){
   var tot=SOLO.scores.reduce(function(a,b){return a+(b||0)},0),best=lsGet('milab-rc-solo-best',0),isNew=tot>best;
   if(isNew)lsSet('milab-rc-solo-best',tot);
   var medal=tot>=6000?'🥇':tot>=3500?'🥈':'🥉';
-  ga('rc_solo_final',{score:tot});
+  ga('rc_solo_final',{score:tot});fanfareS();setTimeout(fanfareS,2300);
   $('resultCard').innerHTML='<div class="brand">혼자 해보기 · 최종 결과</div><div class="pulse" style="margin:14px auto">'+medal+'</div>'+
    '<div class="sub">'+(SOLO.name?escapeHtml(SOLO.name)+' 님의 ':'')+'육·해·공 총점</div><div class="big-rank">'+tot+'<span style="font-size:22px"> 점</span></div>'+
    (isNew?'<div class="sbest">🎉 이 기기 최고 기록 경신!</div>':'<div class="sbest">이 기기 최고 기록 '+best+'점</div>')+
