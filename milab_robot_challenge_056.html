@@ -272,7 +272,7 @@ function show(id){['sJoin','sLobby','sResult'].forEach(function(s){$(s).classLis
 var AC=null,master=null,engine=null,muted=lsGet('milab-rc-mute',false);
 /* ---------- 사투리 로봇 해설위원 (라운드별 지역) ---------- */
 var CAST={
-  land:{who:'부산 로봇 해설위원 · 갱상봇',av:'🦾',pitch:1.0,rate:1.08,
+  land:{who:'부산 로봇 해설위원 · 갱상봇',av:'🦾',pitch:1.0,rate:1.08,pat:[1.38,0.82,1.15],rates:[1.18,1.08,1.12],male:true,
     start:['가자! 마 단디 해래이!','출발이다! 퍼뜩 가보재이!'],
     item:['오~ 잘 모으네!','배터리 챙기는 거 봐라!'],
     combo5:['오, 콤보 들어간데이!','손맛 좋다 아이가!'],
@@ -282,7 +282,7 @@ var CAST={
     ok:['정답이다! 니 똑똑하네!','맞다 맞다! 천재 아이가?'],
     no:['아이고, 아깝데이! 다음엔 맞추재이!','괜찮다, 이제 알았으니 됐다!'],
     fin:['완주했다! 억수로 멋지데이!'],last:['10초 남았데이! 퍼뜩 가래이!'],act:['부스터 간데이~!','쌩~ 날아간데이!']},
-  sea:{who:'목포 로봇 해설위원 · 오매봇',av:'🐟',pitch:1.15,rate:1.05,
+  sea:{who:'목포 로봇 해설위원 · 오매봇',av:'🐟',pitch:1.15,rate:1.05,pat:[1.05,1.25,1.4],rates:[1.05,0.98,0.9],
     start:['출발허자잉! 바다로 가부러!','자, 바다 지키러 가보장께!'],
     item:['쓰레기 하나 건졌네잉!','바다가 깨끗해져부러!'],
     combo5:['오매, 잘 줍네잉!','손이 겁나 빠르당께!'],
@@ -292,7 +292,7 @@ var CAST={
     ok:['맞아부렀어! 똑똑하당께!','정답이여! 박사님이네잉!'],
     no:['아따, 아깝다잉! 다음엔 맞힐 거여!','괜찮여, 하나 배웠당께!'],
     fin:['완주해부렀네! 겁나 멋져부러!'],last:['10초 남았당께! 서둘러잉!'],act:['자석 켜부러!','쓰레기들아 이리 오랑께!']},
-  air:{who:'충주 로봇 해설위원 · 충청봇',av:'🦅',pitch:1.25,rate:1.0,
+  air:{who:'충주 로봇 해설위원 · 충청봇',av:'🦅',pitch:1.25,rate:1.0,pat:[1.0,1.12,1.2],rates:[0.9,0.82,0.76],
     start:['출발혀유~ 하늘 높이 날아봐유!','자, 하늘로 가볼까유?'],
     item:['에너지 잘 모으네유~','하나 더 챙겼슈!'],
     combo5:['오~ 콤보 들어가네유!','잘허네유, 계속 가봐유!'],
@@ -303,8 +303,40 @@ var CAST={
     no:['아이구 아깝다~ 다음엔 맞힐 거유.','괜찮어유, 하나 배웠잖유~'],
     fin:['완주했슈! 최고여유~'],last:['10초 남았슈! 힘내유~'],act:['보호막 켰슈~','든든허쥬?']}
 };
-var voiceOn=lsGet('milab-rc-voice',true),sayT=0,sayLast=0,sayPrio=-1,koVoice=null;
-function pickVoice(){try{var vs=speechSynthesis.getVoices()||[];koVoice=vs.filter(function(v){return/^ko/i.test(v.lang)})[0]||null}catch(e){}}
+var voiceOn=lsGet('milab-rc-voice',true),sayT=0,sayLast=0,sayPrio=-1,koVoice=null,koVoices=[];
+// 기기에 있는 한국어 음성 중 사람 목소리에 가까운 것부터 고르기
+function voiceScore(v){var n=(v.name||'')+' '+(v.voiceURI||''),sc=0;
+  if(/Natural/i.test(n))sc+=60;if(/Online/i.test(n))sc+=25;if(/Premium|프리미엄/i.test(n))sc+=40;if(/Enhanced|향상/i.test(n))sc+=30;
+  if(/Google/i.test(n))sc+=20;if(/Yuna|유나|SunHi|선희|InJoon|인준|Hyunsu|현수|Sora/i.test(n))sc+=10;if(v.localService===false)sc+=5;return sc}
+function pickVoice(){try{var vs=speechSynthesis.getVoices()||[];koVoices=vs.filter(function(v){return/^ko/i.test(v.lang)}).sort(function(a,b){return voiceScore(b)-voiceScore(a)});koVoice=koVoices[0]||null}catch(e){}}
+function castVoice(c,kind){ // 음성이 여러 개면 해설위원마다 다른 목소리
+  if(koVoices.length<2)return koVoice;
+  var male=koVoices.filter(function(v){return/InJoon|인준|Hyunsu|현수|Male|남성/i.test(v.name)})[0];
+  var land=male||koVoices[0],sea=koVoices.filter(function(v){return v!==land})[0]||koVoices[0];
+  if(kind==='land')return land;if(kind==='sea')return sea;
+  return koVoices.filter(function(v){return v!==land&&v!==sea})[0]||sea; // 하늘: 남은 목소리, 없으면 바다와 같은 목소리(높낮이로 구분)
+}
+// 컴퓨터 음성은 '~'를 무시하므로, 끝을 늘이는 사투리 억양을 소리 나는 대로 적어 읽히기
+function ttsText(kind,t){
+  t=t.replace(/잉([!~.?]|$)/g,'이잉$1').replace(/께([!~.?]|$)/g,'께에$1');
+  if(kind==='air')t=t.replace(/유~/g,'유우').replace(/슈~/g,'슈우').replace(/여유~/g,'여유우').replace(/쥬\?/g,'쥬우?');
+  if(kind==='land')t=t.replace(/데이([!~.?]|$)/g,'데이$1').replace(/아이고/g,'아이고오');
+  if(kind==='sea')t=t.replace(/오매/g,'오오매').replace(/워매/g,'워어매');
+  return t.replace(/~/g,'');
+}
+function speakDialect(c,kind,txt,cut){
+  // 오래된 아이폰 사파리도 되도록 lookbehind 정규식 없이 마디 나누기
+  var t=ttsText(kind,txt),parts=t.replace(/([,!?.])\s+/g,'$1|').split('|').filter(function(x){return x&&x.trim()});
+
+  if(parts.length>3)parts=[parts.slice(0,parts.length-2).join(' '),parts[parts.length-2],parts[parts.length-1]];
+  if(cut)speechSynthesis.cancel();
+  var v=castVoice(c,kind);
+  parts.forEach(function(seg,i){
+    var k=parts.length===1?c.pat.length-1:Math.round(i/(parts.length-1)*(c.pat.length-1));
+    var u=new SpeechSynthesisUtterance(seg);u.lang='ko-KR';if(v)u.voice=v;
+    u.pitch=Math.max(.5,Math.min(2,c.pat[k]));u.rate=Math.max(.6,Math.min(1.6,c.rates[k]));u.volume=1;speechSynthesis.speak(u);
+  });
+}
 try{if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
 function unlockTTS(){try{if(window.speechSynthesis&&!unlockTTS.done){var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ko-KR';speechSynthesis.speak(u);unlockTTS.done=true}}catch(e){}}
 // prio: 0=가벼운 반응, 1=보통, 2=중요(충돌·10초), 3=최우선(퀴즈·완주·출발)
@@ -319,8 +351,7 @@ function say(ev,prio,chance){
   var b=$('say');b.classList.toggle('low',$('qbanner').classList.contains('on'));b.classList.add('on');
   clearTimeout(sayT);sayT=setTimeout(function(){b.classList.remove('on');sayPrio=-1},2300);
   if(voiceOn&&!muted&&!BOT&&window.speechSynthesis){
-    try{if(prio>=2||speechSynthesis.speaking)speechSynthesis.cancel();
-      var u=new SpeechSynthesisUtterance(txt.replace(/~/g,''));u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=c.rate;u.pitch=c.pitch;u.volume=1;speechSynthesis.speak(u)}catch(e){}
+    try{speakDialect(c,G.kind,txt,prio>=2||speechSynthesis.speaking)}catch(e){}
   }
 }
 function syncVoiceSw(){['swVoice','swVoice2'].forEach(function(id){var el=$(id);if(el)el.classList.toggle('on',voiceOn)})}
