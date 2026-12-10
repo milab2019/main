@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - '**.html'
+  workflow_dispatch:
 
 jobs:
   generate-sitemap:
@@ -16,11 +17,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 파일별 실제 수정일(lastmod)을 쓰기 위해 전체 이력 필요
 
       - name: Generate sitemap.xml
         run: |
           BASE_URL="https://milab2019.github.io/main"
-          TODAY=$(date +%Y-%m-%d)
+
+          # 파일의 마지막 커밋 날짜 (YYYY-MM-DD)
+          lastmod() { git log -1 --format=%cs -- "$1"; }
 
           cat > sitemap.xml << 'XMLEOF'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -31,25 +36,32 @@ jobs:
           cat >> sitemap.xml << XMLEOF
             <url>
               <loc>${BASE_URL}/milab_portfolio.html</loc>
-              <lastmod>${TODAY}</lastmod>
+              <lastmod>$(lastmod milab_portfolio.html)</lastmod>
               <changefreq>weekly</changefreq>
               <priority>1.0</priority>
             </url>
           XMLEOF
 
-          # main/ 폴더의 모든 html 파일 자동 추가 (포트폴리오 제외)
-          for file in *.html; do
-            if [ "$file" != "milab_portfolio.html" ] && [ "$file" != "index.html" ]; then
-              cat >> sitemap.xml << XMLEOF
+          # ✅ 포트폴리오에 실제로 연결된 앱만 사이트맵에 넣음
+          #    → 테스트 파일(_test), 예전 버전, 인증용 파일은 카드에 없으므로 자동 제외
+          grep -oE '(milab2019\.github\.io/main/|href=")[A-Za-z0-9_./-]+\.html' milab_portfolio.html \
+            | sed -E 's#^milab2019\.github\.io/main/##; s#^href="##' \
+            | grep -v '^http' | grep -v '_test\.html$' \
+            | sort -u > linked.txt
+
+          while read -r file; do
+            [ "$file" = "milab_portfolio.html" ] && continue
+            [ -f "$file" ] || continue
+            cat >> sitemap.xml << XMLEOF
             <url>
               <loc>${BASE_URL}/${file}</loc>
-              <lastmod>${TODAY}</lastmod>
+              <lastmod>$(lastmod "$file")</lastmod>
               <changefreq>monthly</changefreq>
               <priority>0.8</priority>
             </url>
           XMLEOF
-            fi
-          done
+          done < linked.txt
+          rm -f linked.txt
 
           echo "</urlset>" >> sitemap.xml
 
